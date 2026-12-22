@@ -8,16 +8,16 @@ import java.util.stream.Stream;
 
 public class VersionUtils {
 
-  private static final Pattern PRE_RELEASE_PATTERN = Pattern.compile(
-          "(?i)(?:^|[._-])" +
-                  "(?:" +
-                  "alpha|beta|rc|cr|snapshot|" +
-                  "milestone|preview|eap|ea|dev|pre|" +
-                  "a|b|m" +
-                  ")" +
-                  "(?:[._-]?\\d+)?" +
-                  "(?=$|[._-])"
-  );
+  private static final Pattern PRE_RELEASE_PATTERN =
+      Pattern.compile(
+          "(?i)(?:^|[._-])"
+              + "(?:"
+              + "alpha|beta|rc|cr|snapshot|"
+              + "milestone|preview|eap|ea|dev|pre|"
+              + "a|b|m"
+              + ")"
+              + "(?:[._-]?\\d+)?"
+              + "(?=$|[._-])");
 
   public static boolean isCheckPreReleaseVersion(final String version) {
     if (version == null || version.isBlank()) {

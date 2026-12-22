@@ -68,8 +68,7 @@ public class ConstantUtils {
   public static final String JAVA_RELEASES_ENDPOINT =
       "https://api.adoptium.net/v3/info/release_versions?heap_size=normal&image_type=jdk&lts=true&page=0&page_size=50&project=jdk&release_type=ga&semver=false&sort_method=DEFAULT&sort_order=DESC&vendor=eclipse";
   public static final String NODE_RELEASES_ENDPOINT = "https://nodejs.org/dist/index.json";
-  public static final String MAVEN_SEARCH_ENDPOINT_BASE =
-      "https://repo.maven.apache.org/maven2";
+  public static final String MAVEN_SEARCH_ENDPOINT_BASE = "https://repo.maven.apache.org/maven2";
   public static final String MAVEN_JSOUP_ENDPOINT =
       "https://central.sonatype.com/artifact/%s/%s/overview";
   public static final String NPM_REGISTRY_ENDPOINT = "https://registry.npmjs.org/%s";
