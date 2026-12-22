@@ -3,26 +3,28 @@ package dep.mgmt.util;
 import dep.mgmt.model.enums.RequestParams;
 import io.github.bibekaryal86.shdsvc.helpers.CommonUtilities;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public class VersionUtils {
 
+  private static final Pattern PRE_RELEASE_PATTERN = Pattern.compile(
+          "(?i)(?:^|[._-])" +
+                  "(?:" +
+                  "alpha|beta|rc|cr|snapshot|" +
+                  "milestone|preview|eap|ea|dev|pre|" +
+                  "a|b|m" +
+                  ")" +
+                  "(?:[._-]?\\d+)?" +
+                  "(?=$|[._-])"
+  );
+
   public static boolean isCheckPreReleaseVersion(final String version) {
-    String v = version.toLowerCase().replace("release", "");
-
-    if (v.contains("alpha") || v.contains("beta") || v.contains("rc") || v.contains("snapshot")) {
-      return true;
+    if (version == null || version.isBlank()) {
+      return false;
     }
 
-    if (v.matches(".*[._-]?[abm]\\d+$")) {
-      return true;
-    }
-
-    if (v.matches(".*[._-][ab][._-].*")) {
-      return true;
-    }
-
-    return false;
+    return PRE_RELEASE_PATTERN.matcher(version).find();
   }
 
   public static String getVersionToCompare(final String version) {

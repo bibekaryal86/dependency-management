@@ -1,9 +1,11 @@
 package dep.mgmt.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import dep.mgmt.config.CacheConfig;
 import dep.mgmt.config.MongoDbConfig;
 import dep.mgmt.model.entity.DependencyEntity;
+import dep.mgmt.model.web.MavenMetadata;
 import dep.mgmt.model.web.MavenSearchResponse;
 import dep.mgmt.repository.GradleDependencyRepository;
 import dep.mgmt.util.ConstantUtils;
@@ -12,6 +14,8 @@ import io.github.bibekaryal86.shdsvc.Connector;
 import io.github.bibekaryal86.shdsvc.dtos.Enums;
 import io.github.bibekaryal86.shdsvc.dtos.HttpResponse;
 import io.github.bibekaryal86.shdsvc.helpers.CommonUtilities;
+
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +31,7 @@ public class GradleDependencyVersionService {
 
   private static final Logger log = LoggerFactory.getLogger(GradleDependencyVersionService.class);
   private final GradleDependencyRepository gradleDependencyRepository;
+  private static final XmlMapper XML_MAPPER = new XmlMapper();
 
   public GradleDependencyVersionService() {
     this.gradleDependencyRepository = new GradleDependencyRepository(MongoDbConfig.getDatabase());
@@ -77,19 +82,19 @@ public class GradleDependencyVersionService {
 
   private MavenSearchResponse getMavenSearchResponse(final String group, final String artifact) {
     try {
-      final String url = String.format(ConstantUtils.MAVEN_SEARCH_ENDPOINT, group, artifact);
-      final HttpResponse<MavenSearchResponse> mavenSearchResponseHttpResponse =
+      final String url = getMavenMetadataUrl(group, artifact);
+      final HttpResponse<String> mavenMetadataXml =
           Connector.sendRequestNoEx(
               url,
               Enums.HttpMethod.GET,
-              new TypeReference<MavenSearchResponse>() {},
+              new TypeReference<String>() {},
               null,
               null,
               null);
-      if (mavenSearchResponseHttpResponse.statusCode() == 503) {
+      if (mavenMetadataXml.statusCode() == 503) {
         return getMavenJsoupResponse(group, artifact);
       }
-      return mavenSearchResponseHttpResponse.responseBody();
+      return parseMavenMetadata(mavenMetadataXml.responseBody());
     } catch (Exception ex) {
       log.error(
           "ERROR in Get Maven Search Response: Group=[{}] Artifact=[{}] || [ Exception={}-ExMessage={} ]",
@@ -99,6 +104,43 @@ public class GradleDependencyVersionService {
           ex.getMessage());
     }
     return null;
+  }
+
+  private String getMavenMetadataUrl(final String group, final String artifact) {
+    return ConstantUtils.MAVEN_SEARCH_ENDPOINT_BASE
+            + group.replace('.', '/')
+            + "/"
+            + artifact
+            + "/maven-metadata.xml";
+  }
+
+  private MavenSearchResponse parseMavenMetadata(final String mavenMetadataXML) throws IOException {
+    final MavenMetadata metadata =
+            XML_MAPPER.readValue(mavenMetadataXML, MavenMetadata.class);
+
+    if (metadata.versioning() == null
+            || metadata.versioning().versions() == null
+            || metadata.versioning().versions().version() == null) {
+      throw new IOException("Maven metadata contains no versions");
+    }
+
+    List<MavenSearchResponse.MavenResponse.MavenDoc> docs =
+            metadata.versioning()
+                    .versions()
+                    .version()
+                    .stream()
+                    .map(version ->
+                            new MavenSearchResponse.MavenResponse.MavenDoc(
+                                    metadata.groupId(),
+                                    metadata.artifactId(),
+                                    version
+                            )
+                    )
+                    .toList();
+
+    return new MavenSearchResponse(
+            new MavenSearchResponse.MavenResponse(docs)
+    );
   }
 
   private MavenSearchResponse getMavenJsoupResponse(final String group, final String artifact) {
