@@ -43,7 +43,7 @@ dependencies {
     implementation 'org.mongodb:mongodb-driver-sync:5.17.0'
     implementation 'com.mailjet:mailjet-client:6.2.0'
     implementation 'org.jsoup:jsoup:1.24.1'
-    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.19.0'
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.23.1'
 }
 
 application {
