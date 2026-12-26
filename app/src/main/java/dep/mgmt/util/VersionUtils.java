@@ -10,14 +10,17 @@ public class VersionUtils {
 
   private static final Pattern PRE_RELEASE_PATTERN =
       Pattern.compile(
-          "(?i)(?:^|[._-])"
-              + "(?:"
-              + "alpha|beta|rc|cr|snapshot|"
-              + "milestone|preview|eap|ea|dev|pre|"
-              + "a|b|m"
-              + ")"
+          "(?i)(?:"
+              // Word markers: 1.0-rc1, 1.0rc1, 1.0.0.Beta2, 2.0-SNAPSHOT
+              + "(?:^|[._-]|(?<=\\d))"
+              + "(?:alpha|beta|rc|cr|snapshot|milestone|preview|eap|ea|dev|pre)"
               + "(?:[._-]?\\d+)?"
-              + "(?=$|[._-])");
+              // Short markers after a separator: 1.0-a, 1.0-M2
+              + "|(?:^|[._-])(?:a|b|m)(?:[._-]?\\d+)?"
+              // Short markers attached to a digit must have a number: 3.16.0a3
+              + "|(?<=\\d)(?:a|b|m)\\d+"
+              + ")"
+              + "(?=$|[._+-])");
 
   public static boolean isCheckPreReleaseVersion(final String version) {
     if (version == null || version.isBlank()) {
